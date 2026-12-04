@@ -4,6 +4,26 @@ import "@photo-sphere-viewer/core/index.css";
 import MapView from "./MapView";
 import { bearing } from "../utils/bearing";
 
+const normalizeAngle = (angle) => ((angle % 360) + 360) % 360;
+
+function angleDifference(first, second) {
+  const difference = Math.abs(normalizeAngle(first) - normalizeAngle(second));
+  return Math.min(difference, 360 - difference);
+}
+
+function distanceBetween(first, second) {
+  const radians = (degrees) => (degrees * Math.PI) / 180;
+  const latitudeDifference = radians(second.latitude - first.latitude);
+  const longitudeDifference = radians(second.longitude - first.longitude);
+  const a =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(radians(first.latitude)) *
+      Math.cos(radians(second.latitude)) *
+      Math.sin(longitudeDifference / 2) ** 2;
+
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export default function ViewerPane({ images }) {
   const viewerRef = useRef(null);
   const [index, setIndex] = useState(0);
@@ -19,7 +39,7 @@ export default function ViewerPane({ images }) {
     });
 
     viewer.addEventListener("position-updated", ({ position }) => {
-      setYaw((((position.yaw * 180) / Math.PI) + 360) % 360);
+      setYaw(normalizeAngle((position.yaw * 180) / Math.PI));
     });
 
     return () => viewer.destroy();
@@ -44,28 +64,62 @@ export default function ViewerPane({ images }) {
     }
   }
 
-  const heading = (yaw + route) % 360;
+  const heading = normalizeAngle(yaw + route);
 
-  function handlePhotoClick(event) {
-    // Leave Photo Sphere Viewer controls (zoom/fullscreen) clickable as usual.
-    if (event.target.closest("button, a, [role='button']")) return;
+  function handleDoubleClick(event) {
+    // Prevent the viewer's default double-click action; panning remains unaffected.
+    event.preventDefault();
+    event.stopPropagation();
 
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const clickedLeftHalf = event.clientX < bounds.left + bounds.width / 2;
-
-    if (clickedLeftHalf) {
-      setIndex((current) => Math.max(0, current - 1));
-    } else {
-      setIndex((current) => Math.min(images.length - 1, current + 1));
+    const current = images[index]?.metadata || {};
+    if (
+      !Number.isFinite(current.latitude) ||
+      !Number.isFinite(current.longitude)
+    ) {
+      return;
     }
+
+    const candidates = images
+      .map((image, candidateIndex) => ({
+        image,
+        index: candidateIndex,
+        metadata: image.metadata || {},
+      }))
+      .filter(({ index: candidateIndex, metadata }) =>
+        candidateIndex !== index &&
+        Number.isFinite(metadata.latitude) &&
+        Number.isFinite(metadata.longitude),
+      )
+      .map((candidate) => ({
+        ...candidate,
+        direction: bearing(
+          current.latitude,
+          current.longitude,
+          candidate.metadata.latitude,
+          candidate.metadata.longitude,
+        ),
+        distance: distanceBetween(current, candidate.metadata),
+      }))
+      .map((candidate) => ({
+        ...candidate,
+        angle: angleDifference(candidate.direction, heading),
+      }))
+      // Only consider photos in the forward 60-degree view corridor.
+      .filter((candidate) => candidate.angle <= 60)
+      // Of those, open the geographically nearest photo.
+      .sort((first, second) =>
+        first.distance - second.distance || first.angle - second.angle,
+      );
+
+    if (candidates.length > 0) setIndex(candidates[0].index);
   }
 
   return (
     <>
       <div
         className="photo-viewer"
-        onClick={handlePhotoClick}
-        title="Click the left or right side of the photo to navigate"
+        onDoubleClickCapture={handleDoubleClick}
+        title="Pan normally; double-click to open the nearest photo in the direction you are looking"
         style={{ width: "100%", height: "60vh", minHeight: "360px" }}
       >
         <div
@@ -75,7 +129,7 @@ export default function ViewerPane({ images }) {
         />
       </div>
       <p className="photo-viewer__hint">
-        Click the left or right side of the photo to go back or forward
+        Pan to look around. Double-click to open the nearest photo in the direction you are looking.
       </p>
       <div>Heading: {Math.round(heading)}°</div>
       <MapView
