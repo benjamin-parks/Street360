@@ -20,6 +20,15 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
+const selectedIcon = new L.Icon({
+  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
+  shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
+
 function MapCenter({ position }) {
   const map = useMap();
 
@@ -79,6 +88,7 @@ export default function MapView({ images, selectedIndex, heading, onSelect }) {
           position={[lat, lon]}
           eventHandlers={{ click: () => onSelect(index) }}
           title={`Open ${image.name}`}
+          icon={index === selectedIndex ? selectedIcon : undefined}
         />
       ))}
       {cone && <Polygon positions={cone} />}
