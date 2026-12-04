@@ -132,33 +132,34 @@ export default function ViewerPane({ images }) {
 
   return (
     <>
-      <div
-        className="photo-viewer"
-        onDoubleClickCapture={handleDoubleClick}
-        title="Pan normally; double-click to open the nearest photo in the direction you are looking"
-        style={{ width: "100%", height: "60vh", minHeight: "360px" }}
-      >
-        <div
-          ref={viewerRef}
-          className="photo-viewer__canvas"
-          style={{ width: "100%", height: "100%" }}
-        />
+      <div className="viewer-layout">
+        <section className="viewer-layout__panorama">
+          <div
+            className="photo-viewer"
+            onDoubleClickCapture={handleDoubleClick}
+            title="Pan normally; double-click to open the nearest photo in the direction you are looking"
+          >
+            <div ref={viewerRef} className="photo-viewer__canvas" />
+          </div>
+          {viewerError && (
+            <p role="alert" className="photo-viewer__error">
+              Could not display {images[index]?.name || "this image"} as a 360° panorama: {viewerError}
+            </p>
+          )}
+          <p className="photo-viewer__hint">
+            Pan to look around. Double-click to open the nearest photo in the direction you are looking.
+          </p>
+          <div>Heading: {Math.round(heading)}°</div>
+        </section>
+        <section className="viewer-layout__map" aria-label="Photo locations map">
+          <MapView
+            images={images}
+            selectedIndex={index}
+            heading={heading}
+            onSelect={setIndex}
+          />
+        </section>
       </div>
-      {viewerError && (
-        <p role="alert" className="photo-viewer__error">
-          Could not display {images[index]?.name || "this image"} as a 360° panorama: {viewerError}
-        </p>
-      )}
-      <p className="photo-viewer__hint">
-        Pan to look around. Double-click to open the nearest photo in the direction you are looking.
-      </p>
-      <div>Heading: {Math.round(heading)}°</div>
-      <MapView
-        images={images}
-        selectedIndex={index}
-        heading={heading}
-        onSelect={setIndex}
-      />
     </>
   );
 }
