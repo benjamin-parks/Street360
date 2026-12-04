@@ -1,1 +1,77 @@
-import {useEffect,useRef,useState} from "react";import {Viewer} from "@photo-sphere-viewer/core";import "@photo-sphere-viewer/core/index.css";import MapView from "./MapView";import {bearing} from "../utils/bearing";export default function({images}){const ref=useRef();const [i,setI]=useState(0);const [yaw,setYaw]=useState(0);useEffect(()=>{const v=new Viewer({container:ref.current,panorama:images[i].url,navbar:["zoom","fullscreen"]});v.addEventListener("position-updated",({position})=>setYaw((((position.yaw*180)/Math.PI)+360)%360));return ()=>v.destroy();},[i]);let route=0;if(i>0){const p=images[i-1].metadata,c=images[i].metadata;if(p?.latitude&&c?.latitude){route=bearing(p.latitude,p.longitude,c.latitude,c.longitude);}}const heading=(yaw+route)%360;const m=images[i].metadata||{};return <div><div ref={ref} style={{height:"60vh"}}></div><div>Heading: {Math.round(heading)}°</div><button onClick={()=>setI(Math.max(0,i-1))}>Prev</button><button onClick={()=>setI(Math.min(images.length-1,i+1))}>Next</button><MapView lat={m.latitude} lon={m.longitude} heading={heading}/></div>}
+import { useEffect, useRef, useState } from "react";
+import { Viewer } from "@photo-sphere-viewer/core";
+import "@photo-sphere-viewer/core/index.css";
+import MapView from "./MapView";
+import { bearing } from "../utils/bearing";
+
+export default function ViewerPane({ images }) {
+  const viewerRef = useRef(null);
+  const [index, setIndex] = useState(0);
+  const [yaw, setYaw] = useState(0);
+
+  useEffect(() => {
+    const viewer = new Viewer({
+      container: viewerRef.current,
+      panorama: images[index].url,
+      navbar: ["zoom", "fullscreen"],
+    });
+
+    viewer.addEventListener("position-updated", ({ position }) => {
+      setYaw((((position.yaw * 180) / Math.PI) + 360) % 360);
+    });
+
+    return () => viewer.destroy();
+  }, [index, images]);
+
+  let route = 0;
+  if (index > 0) {
+    const previous = images[index - 1].metadata;
+    const current = images[index].metadata;
+    if (previous?.latitude && current?.latitude) {
+      route = bearing(
+        previous.latitude,
+        previous.longitude,
+        current.latitude,
+        current.longitude,
+      );
+    }
+  }
+
+  const heading = (yaw + route) % 360;
+  const metadata = images[index].metadata || {};
+
+  function handlePhotoClick(event) {
+    // Leave Photo Sphere Viewer controls (zoom/fullscreen) clickable as usual.
+    if (event.target.closest("button, a, [role='button']")) return;
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const clickedLeftHalf = event.clientX < bounds.left + bounds.width / 2;
+
+    if (clickedLeftHalf) {
+      setIndex((current) => Math.max(0, current - 1));
+    } else {
+      setIndex((current) => Math.min(images.length - 1, current + 1));
+    }
+  }
+
+  return (
+    <>
+      <div
+        className="photo-viewer"
+        onClick={handlePhotoClick}
+        title="Click the left or right side of the photo to navigate"
+      >
+        <div ref={viewerRef} className="photo-viewer__canvas" />
+      </div>
+      <p className="photo-viewer__hint">
+        Click the left or right side of the photo to go back or forward
+      </p>
+      <div>Heading: {Math.round(heading)}°</div>
+      <MapView
+        lat={metadata.latitude}
+        lon={metadata.longitude}
+        heading={heading}
+      />
+    </>
+  );
+}
