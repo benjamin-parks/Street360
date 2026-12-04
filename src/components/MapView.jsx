@@ -1,15 +1,15 @@
+import { useEffect } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
-
 import {
   MapContainer,
-  TileLayer,
   Marker,
-  Polygon
+  Polygon,
+  TileLayer,
+  useMap,
 } from "react-leaflet";
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -20,37 +20,68 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-export default function MapView({ lat, lon, heading }) {
-  if (!lat || !lon) return null;
+function MapCenter({ position }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (position) map.setView(position, map.getZoom());
+  }, [map, position]);
+
+  return null;
+}
+
+export default function MapView({ images, selectedIndex, heading, onSelect }) {
+  const locatedImages = images
+    .map((image, index) => ({
+      image,
+      index,
+      latitude: image.metadata?.latitude,
+      longitude: image.metadata?.longitude,
+    }))
+    .filter(({ latitude, longitude }) =>
+      Number.isFinite(latitude) && Number.isFinite(longitude),
+    );
+
+  if (locatedImages.length === 0) return null;
+
+  const selected = locatedImages.find(({ index }) => index === selectedIndex);
+  const centerImage = selected || locatedImages[0];
+  const center = [centerImage.latitude, centerImage.longitude];
+  const selectedImage = images[selectedIndex];
+  const latitude = selectedImage?.metadata?.latitude;
+  const longitude = selectedImage?.metadata?.longitude;
+  const hasSelectedLocation =
+    Number.isFinite(latitude) && Number.isFinite(longitude);
 
   const len = 0.00012;
-  const t = (heading * Math.PI) / 180;
-
-  const cone = [
-    [lat, lon],
-    [
-      lat + Math.cos(t - 0.35) * len,
-      lon + Math.sin(t - 0.35) * len,
-    ],
-    [
-      lat + Math.cos(t + 0.35) * len,
-      lon + Math.sin(t + 0.35) * len,
-    ],
-  ];
+  const angle = (heading * Math.PI) / 180;
+  const cone = hasSelectedLocation
+    ? [
+        [latitude, longitude],
+        [
+          latitude + Math.cos(angle - 0.35) * len,
+          longitude + Math.sin(angle - 0.35) * len,
+        ],
+        [
+          latitude + Math.cos(angle + 0.35) * len,
+          longitude + Math.sin(angle + 0.35) * len,
+        ],
+      ]
+    : null;
 
   return (
-    <MapContainer
-      center={[lat, lon]}
-      zoom={19}
-      style={{ height: "320px", width: "100%" }}
-    >
-      <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-
-      <Marker position={[lat, lon]} />
-
-      <Polygon positions={cone} />
+    <MapContainer center={center} zoom={19} style={{ height: "320px", width: "100%" }}>
+      <MapCenter position={center} />
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      {locatedImages.map(({ image, index, latitude: lat, longitude: lon }) => (
+        <Marker
+          key={`${image.name}-${index}`}
+          position={[lat, lon]}
+          eventHandlers={{ click: () => onSelect(index) }}
+          title={`Open ${image.name}`}
+        />
+      ))}
+      {cone && <Polygon positions={cone} />}
     </MapContainer>
   );
 }
