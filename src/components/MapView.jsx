@@ -5,12 +5,15 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import {
+  LayersControl,
   MapContainer,
   Marker,
   Polygon,
   TileLayer,
   useMap,
 } from "react-leaflet";
+
+const { BaseLayer } = LayersControl;
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -89,10 +92,20 @@ export default function MapView({ images, selectedIndex, heading, onSelect }) {
   return (
     <MapContainer center={center} zoom={19} style={{ height: "100%", width: "100%" }}>
       <MapCenter position={center} />
-      <TileLayer
-        url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-        attribution='Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
-      />
+      <LayersControl position="topright">
+        <BaseLayer checked name="Satellite">
+          <TileLayer
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            attribution='Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+          />
+        </BaseLayer>
+        <BaseLayer name="Street map">
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          />
+        </BaseLayer>
+      </LayersControl>
       {locatedImages.map(({ image, index, latitude: lat, longitude: lon }) => (
         <Marker
           key={`${image.name}-${index}`}
