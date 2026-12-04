@@ -20,8 +20,15 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
+const greenMarkerSvg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="25" height="41" viewBox="0 0 25 41">
+    <path fill="#2e9d50" stroke="#fff" stroke-width="1.5" d="M12.5 1C6.2 1 1 6.2 1 12.5c0 8.1 11.5 27 11.5 27s11.5-18.9 11.5-27C24 6.2 18.8 1 12.5 1z"/>
+    <circle cx="12.5" cy="12.5" r="4" fill="#fff"/>
+  </svg>
+`;
+
 const selectedIcon = new L.Icon({
-  iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
+  iconUrl: `data:image/svg+xml,${encodeURIComponent(greenMarkerSvg)}`,
   shadowUrl: markerShadow,
   iconSize: [25, 41],
   iconAnchor: [12, 41],
