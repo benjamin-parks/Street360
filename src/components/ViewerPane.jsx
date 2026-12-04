@@ -10,6 +10,8 @@ export default function ViewerPane({ images }) {
   const [yaw, setYaw] = useState(0);
 
   useEffect(() => {
+    if (!images.length || !viewerRef.current) return undefined;
+
     const viewer = new Viewer({
       container: viewerRef.current,
       panorama: images[index].url,
@@ -25,9 +27,14 @@ export default function ViewerPane({ images }) {
 
   let route = 0;
   if (index > 0) {
-    const previous = images[index - 1].metadata;
-    const current = images[index].metadata;
-    if (previous?.latitude && current?.latitude) {
+    const previous = images[index - 1].metadata || {};
+    const current = images[index].metadata || {};
+    if (
+      Number.isFinite(previous.latitude) &&
+      Number.isFinite(previous.longitude) &&
+      Number.isFinite(current.latitude) &&
+      Number.isFinite(current.longitude)
+    ) {
       route = bearing(
         previous.latitude,
         previous.longitude,
@@ -38,7 +45,7 @@ export default function ViewerPane({ images }) {
   }
 
   const heading = (yaw + route) % 360;
-  const metadata = images[index].metadata || {};
+  const metadata = images[index]?.metadata || {};
 
   function handlePhotoClick(event) {
     // Leave Photo Sphere Viewer controls (zoom/fullscreen) clickable as usual.
@@ -68,9 +75,10 @@ export default function ViewerPane({ images }) {
       </p>
       <div>Heading: {Math.round(heading)}°</div>
       <MapView
-        lat={metadata.latitude}
-        lon={metadata.longitude}
+        images={images}
+        selectedIndex={index}
         heading={heading}
+        onSelect={setIndex}
       />
     </>
   );
