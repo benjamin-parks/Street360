@@ -89,7 +89,10 @@ export default function MapView({ images, selectedIndex, heading, onSelect }) {
   return (
     <MapContainer center={center} zoom={19} style={{ height: "100%", width: "100%" }}>
       <MapCenter position={center} />
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <TileLayer
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        attribution='Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+      />
       {locatedImages.map(({ image, index, latitude: lat, longitude: lon }) => (
         <Marker
           key={`${image.name}-${index}`}
