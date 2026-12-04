@@ -45,7 +45,6 @@ export default function ViewerPane({ images }) {
   }
 
   const heading = (yaw + route) % 360;
-  const metadata = images[index]?.metadata || {};
 
   function handlePhotoClick(event) {
     // Leave Photo Sphere Viewer controls (zoom/fullscreen) clickable as usual.
@@ -67,8 +66,13 @@ export default function ViewerPane({ images }) {
         className="photo-viewer"
         onClick={handlePhotoClick}
         title="Click the left or right side of the photo to navigate"
+        style={{ width: "100%", height: "60vh", minHeight: "360px" }}
       >
-        <div ref={viewerRef} className="photo-viewer__canvas" />
+        <div
+          ref={viewerRef}
+          className="photo-viewer__canvas"
+          style={{ width: "100%", height: "100%" }}
+        />
       </div>
       <p className="photo-viewer__hint">
         Click the left or right side of the photo to go back or forward
