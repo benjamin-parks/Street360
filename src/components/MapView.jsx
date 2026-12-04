@@ -87,7 +87,7 @@ export default function MapView({ images, selectedIndex, heading, onSelect }) {
     : null;
 
   return (
-    <MapContainer center={center} zoom={19} style={{ height: "320px", width: "100%" }}>
+    <MapContainer center={center} zoom={19} style={{ height: "100%", width: "100%" }}>
       <MapCenter position={center} />
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       {locatedImages.map(({ image, index, latitude: lat, longitude: lon }) => (
