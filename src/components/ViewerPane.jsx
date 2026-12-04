@@ -28,19 +28,35 @@ export default function ViewerPane({ images }) {
   const viewerRef = useRef(null);
   const [index, setIndex] = useState(0);
   const [yaw, setYaw] = useState(0);
+  const [viewerError, setViewerError] = useState("");
 
   useEffect(() => {
     if (!images.length || !viewerRef.current) return undefined;
 
-    const viewer = new Viewer({
-      container: viewerRef.current,
-      panorama: images[index].url,
-      navbar: ["zoom", "fullscreen"],
-    });
+    setViewerError("");
+    let viewer;
 
-    viewer.addEventListener("position-updated", ({ position }) => {
+    try {
+      viewer = new Viewer({
+        container: viewerRef.current,
+        panorama: images[index].url,
+        navbar: ["zoom", "fullscreen"],
+      });
+    } catch (error) {
+      setViewerError(error.message || "This image could not be opened as a 360° panorama.");
+      return undefined;
+    }
+
+    const onPositionUpdated = ({ position }) => {
       setYaw(normalizeAngle((position.yaw * 180) / Math.PI));
-    });
+    };
+    const onPanoramaError = (event) => {
+      const message = event?.data?.message || event?.message;
+      setViewerError(message || "This image could not be opened as a 360° panorama.");
+    };
+
+    viewer.addEventListener("position-updated", onPositionUpdated);
+    viewer.addEventListener("panorama-error", onPanoramaError);
 
     return () => viewer.destroy();
   }, [index, images]);
@@ -128,6 +144,11 @@ export default function ViewerPane({ images }) {
           style={{ width: "100%", height: "100%" }}
         />
       </div>
+      {viewerError && (
+        <p role="alert" className="photo-viewer__error">
+          Could not display {images[index]?.name || "this image"} as a 360° panorama: {viewerError}
+        </p>
+      )}
       <p className="photo-viewer__hint">
         Pan to look around. Double-click to open the nearest photo in the direction you are looking.
       </p>
